@@ -1,24 +1,15 @@
 "use client";
 
 import {
-  CalendarDays,
-  ChevronRight,
-  Loader2,
+  Eye,
   Package,
   Search,
   Truck,
-  User,
 } from "lucide-react";
-
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 import { supabase } from "@/lib/supabase/client";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 
 type Customer = {
   id: string;
@@ -29,419 +20,461 @@ type Customer = {
 
 type Order = {
   id: string;
-  orderNumber: string;
-  orderDate: string;
-  paymentStatus: string;
-  orderStatus: string;
-  trackingNumber: string | null;
+  order_number: string;
+  order_date: string;
+  payment_status: string;
+  order_status: string;
+  tracking_number: string | null;
   courier: string | null;
-  expectedDelivery: string | null;
-  deliveryAddress: string | null;
-  createdAt: string;
-  updatedAt: string;
-  customer: Customer | null;
+  expected_delivery: string | null;
+  customers: Customer | null;
   total: number;
 };
 
-const statuses = [
-  { value: "ALL", label: "All Orders" },
-  { value: "PROCESSING", label: "Processing" },
-  { value: "PACKED", label: "Packed" },
-  { value: "SHIPPED", label: "Shipped" },
-  { value: "IN_TRANSIT", label: "In Transit" },
-  { value: "OUT_FOR_DELIVERY", label: "Out for Delivery" },
-  { value: "DELIVERED", label: "Delivered" },
-  { value: "DELAYED", label: "Delayed" },
-  { value: "CANCELLED", label: "Cancelled" },
-];
-
-const statusLabels: Record<string, string> = {
-  PROCESSING: "Processing",
-  PACKED: "Packed",
-  SHIPPED: "Shipped",
-  IN_TRANSIT: "In Transit",
-  OUT_FOR_DELIVERY: "Out for Delivery",
-  DELIVERED: "Delivered",
-  DELAYED: "Delayed",
-  CANCELLED: "Cancelled",
+type ApiResponse = {
+  success?: boolean;
+  orders?: Order[];
+  error?: string;
 };
 
-function formatDate(date: string | null) {
-  if (!date) return "—";
+const statusOptions = [
+  "ALL",
+  "PROCESSING",
+  "PACKED",
+  "SHIPPED",
+  "IN_TRANSIT",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "DELAYED",
+  "CANCELLED",
+];
 
-  return new Date(date).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+function label(value: string) {
+  return value
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (character) =>
+      character.toUpperCase()
+    );
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString(
+    "en-IN",
+    {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }
+  );
 }
 
 function formatPrice(value: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
+  return `₹${value.toLocaleString("en-IN")}`;
 }
 
-function getStatusClass(status: string) {
-  switch (status) {
-    case "DELIVERED":
-      return "bg-green-100 text-green-700 border-green-200";
-
-    case "OUT_FOR_DELIVERY":
-      return "bg-blue-100 text-blue-700 border-blue-200";
-
-    case "IN_TRANSIT":
-      return "bg-indigo-100 text-indigo-700 border-indigo-200";
-
-    case "SHIPPED":
-      return "bg-purple-100 text-purple-700 border-purple-200";
-
-    case "PACKED":
-      return "bg-cyan-100 text-cyan-700 border-cyan-200";
-
-    case "PROCESSING":
-      return "bg-yellow-100 text-yellow-700 border-yellow-200";
-
-    case "DELAYED":
-      return "bg-orange-100 text-orange-700 border-orange-200";
-
-    case "CANCELLED":
-      return "bg-red-100 text-red-700 border-red-200";
-
-    default:
-      return "bg-gray-100 text-gray-700 border-gray-200";
+function statusClass(status: string) {
+  if (status === "DELIVERED") {
+    return "bg-green-100 text-green-700";
   }
+
+  if (
+    status === "CANCELLED" ||
+    status === "DELAYED"
+  ) {
+    return "bg-red-100 text-red-700";
+  }
+
+  if (
+    status === "OUT_FOR_DELIVERY" ||
+    status === "IN_TRANSIT"
+  ) {
+    return "bg-blue-100 text-blue-700";
+  }
+
+  return "bg-muted text-muted-foreground";
 }
 
 export default function AdminOrdersPage() {
   const router = useRouter();
 
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("ALL");
+  const [orders, setOrders] =
+    useState<Order[]>([]);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [search, setSearch] =
+    useState("");
 
-  const [searchTimeout, setSearchTimeout] =
-    useState<NodeJS.Timeout | null>(null);
+  const [status, setStatus] =
+    useState("ALL");
 
-  async function loadOrders(
-    currentSearch = search,
-    currentStatus = status
-  ) {
-    try {
-      setLoading(true);
-      setError("");
+  const [loading, setLoading] =
+    useState(true);
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        router.push("/admin/login");
-        return;
-      }
-
-      const params = new URLSearchParams();
-
-      if (currentSearch.trim()) {
-        params.set("search", currentSearch.trim());
-      }
-
-      if (currentStatus !== "ALL") {
-        params.set("status", currentStatus);
-      }
-
-      const response = await fetch(
-        `/api/admin/orders?${params.toString()}`,
-        {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(
-          data.error || "Unable to load orders."
-        );
-      }
-
-      setOrders(data.orders || []);
-    } catch (err) {
-      console.error(err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load orders."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [error, setError] =
+    useState("");
 
   useEffect(() => {
-    loadOrders();
-  }, []);
+    let cancelled = false;
 
-  function handleSearchChange(
-    value: string
-  ) {
-    setSearch(value);
+    async function initialize() {
+      try {
+        const {
+          data: sessionData,
+          error: sessionError,
+        } =
+          await supabase.auth.getSession();
 
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
+        if (sessionError) {
+          throw new Error(
+            sessionError.message
+          );
+        }
+
+        const token =
+          sessionData.session?.access_token;
+
+        if (!token) {
+          throw new Error(
+            "Admin session expired. Please log in again."
+          );
+        }
+
+        const response = await fetch(
+          "/api/admin/orders",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const result: ApiResponse =
+          await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error ||
+              "Failed to load orders."
+          );
+        }
+
+        if (!cancelled) {
+          setOrders(
+            result.orders || []
+          );
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Failed to load orders."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
     }
 
-    const timeout = setTimeout(() => {
-      loadOrders(value, status);
-    }, 400);
+    void initialize();
 
-    setSearchTimeout(timeout);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const filteredOrders =
+    useMemo(() => {
+      const query =
+        search.trim().toLowerCase();
+
+      return orders.filter((order) => {
+        const matchesStatus =
+          status === "ALL" ||
+          order.order_status ===
+            status;
+
+        if (!matchesStatus) {
+          return false;
+        }
+
+        if (!query) {
+          return true;
+        }
+
+        return (
+          order.order_number
+            .toLowerCase()
+            .includes(query) ||
+          order.customers?.name
+            ?.toLowerCase()
+            .includes(query) ||
+          order.customers?.email
+            ?.toLowerCase()
+            .includes(query) ||
+          order.customers?.phone
+            ?.toLowerCase()
+            .includes(query) ||
+          order.tracking_number
+            ?.toLowerCase()
+            .includes(query)
+        );
+      });
+    }, [orders, search, status]);
+
+  if (loading) {
+    return (
+      <div className="p-6 text-sm text-muted-foreground">
+        Loading orders...
+      </div>
+    );
   }
 
-  function handleStatusChange(
-    newStatus: string
-  ) {
-    setStatus(newStatus);
-    loadOrders(search, newStatus);
+  if (error) {
+    return (
+      <div className="p-6">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          {error}
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      {/* HEADER */}
+    <div className="space-y-6 p-6">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">
+            Orders
+          </h1>
 
-      <div>
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-            <Package className="h-5 w-5 text-primary" />
-          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Search and manage customer orders.
+          </p>
+        </div>
 
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Orders
-            </h1>
+        <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
+          <Package className="h-4 w-4 text-muted-foreground" />
 
-            <p className="text-sm text-muted-foreground">
-              View and manage customer orders.
-            </p>
-          </div>
+          <span className="text-sm">
+            {orders.length} orders
+          </span>
         </div>
       </div>
 
-      {/* SEARCH + FILTER */}
+      <div className="grid gap-3 md:grid-cols-[1fr_220px]">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-
-              <Input
-                value={search}
-                onChange={(e) =>
-                  handleSearchChange(e.target.value)
-                }
-                placeholder="Search order number, customer, email or phone..."
-                className="pl-9"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {statuses.map((item) => (
-                <Button
-                  key={item.value}
-                  variant={
-                    status === item.value
-                      ? "default"
-                      : "outline"
-                  }
-                  size="sm"
-                  onClick={() =>
-                    handleStatusChange(item.value)
-                  }
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ERROR */}
-
-      {error && (
-        <Card className="border-red-200 bg-red-50">
-          <CardContent className="p-4 text-sm text-red-700">
-            {error}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* LOADING */}
-
-      {loading ? (
-        <div className="flex min-h-[300px] items-center justify-center">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Loading orders...
-          </div>
+          <input
+            value={search}
+            onChange={(event) =>
+              setSearch(
+                event.target.value
+              )
+            }
+            placeholder="Search order, customer, email, phone or tracking..."
+            className="h-10 w-full rounded-lg border bg-background pl-9 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring"
+          />
         </div>
-      ) : orders.length === 0 ? (
-        <Card>
-          <CardContent className="flex min-h-[250px] flex-col items-center justify-center text-center">
-            <Package className="mb-3 h-10 w-10 text-muted-foreground" />
 
-            <h3 className="font-medium">
-              No orders found
-            </h3>
+        <select
+          value={status}
+          onChange={(event) =>
+            setStatus(
+              event.target.value
+            )
+          }
+          className="h-10 rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+        >
+          {statusOptions.map(
+            (option) => (
+              <option
+                key={option}
+                value={option}
+              >
+                {option === "ALL"
+                  ? "All statuses"
+                  : label(option)}
+              </option>
+            )
+          )}
+        </select>
+      </div>
 
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try changing your search or status filter.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {/* RESULTS COUNT */}
+      <div className="rounded-xl border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-muted/30">
+                <th className="px-5 py-3 text-left font-medium">
+                  Order
+                </th>
 
-          <div className="text-sm text-muted-foreground">
-            {orders.length} order
-            {orders.length !== 1 ? "s" : ""} found
-          </div>
+                <th className="px-5 py-3 text-left font-medium">
+                  Customer
+                </th>
 
-          {/* ORDER CARDS */}
+                <th className="px-5 py-3 text-left font-medium">
+                  Status
+                </th>
 
-          {orders.map((order) => (
-            <Card
-              key={order.id}
-              className="cursor-pointer transition hover:border-primary/40 hover:shadow-sm"
-              onClick={() =>
-                router.push(
-                  `/admin/orders/${order.id}`
-                )
-              }
-            >
-              <CardContent className="p-5">
-                <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                  {/* LEFT */}
+                <th className="px-5 py-3 text-left font-medium">
+                  Payment
+                </th>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-semibold">
-                        {order.orderNumber}
-                      </span>
+                <th className="px-5 py-3 text-left font-medium">
+                  Courier
+                </th>
 
-                      <Badge
-                        variant="outline"
-                        className={getStatusClass(
-                          order.orderStatus
-                        )}
-                      >
-                        {statusLabels[
-                          order.orderStatus
-                        ] ||
-                          order.orderStatus}
-                      </Badge>
-                    </div>
+                <th className="px-5 py-3 text-left font-medium">
+                  Date
+                </th>
 
-                    <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
-                      {/* CUSTOMER */}
+                <th className="px-5 py-3 text-right font-medium">
+                  Total
+                </th>
 
-                      <div className="flex items-center gap-2">
-                        <User className="h-4 w-4" />
+                <th className="px-5 py-3 text-right font-medium">
+                  Action
+                </th>
+              </tr>
+            </thead>
 
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-foreground">
-                            {order.customer?.name ||
-                              "Unknown Customer"}
-                          </p>
+            <tbody>
+              {filteredOrders.length ===
+              0 ? (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="p-10 text-center text-muted-foreground"
+                  >
+                    No orders found.
+                  </td>
+                </tr>
+              ) : (
+                filteredOrders.map(
+                  (order) => (
+                    <tr
+                      key={order.id}
+                      className="border-b last:border-0 hover:bg-muted/20"
+                    >
+                      <td className="px-5 py-4">
+                        <button
+                          onClick={() =>
+                            router.push(
+                              `/admin/orders/${order.id}`
+                            )
+                          }
+                          className="font-medium hover:underline"
+                        >
+                          {
+                            order.order_number
+                          }
+                        </button>
+                      </td>
 
-                          <p className="truncate">
-                            {order.customer?.phone ||
-                              "—"}
-                          </p>
+                      <td className="px-5 py-4">
+                        <div className="font-medium">
+                          {order.customers
+                            ?.name ||
+                            "Unknown"}
                         </div>
-                      </div>
 
-                      {/* DATE */}
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {order.customers
+                            ?.email ||
+                            "—"}
+                        </div>
+                      </td>
 
-                      <div className="flex items-center gap-2">
-                        <CalendarDays className="h-4 w-4" />
+                      <td className="px-5 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium ${statusClass(
+                            order.order_status
+                          )}`}
+                        >
+                          {label(
+                            order.order_status
+                          )}
+                        </span>
+                      </td>
 
-                        <div>
-                          <p className="font-medium text-foreground">
-                            {formatDate(
-                              order.orderDate
+                      <td className="px-5 py-4">
+                        <span className="text-xs">
+                          {label(
+                            order.payment_status
+                          )}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          {order.courier && (
+                            <Truck className="h-4 w-4 text-muted-foreground" />
+                          )}
+
+                          <div>
+                            <div>
+                              {order.courier ||
+                                "—"}
+                            </div>
+
+                            {order.tracking_number && (
+                              <div className="mt-1 text-xs text-muted-foreground">
+                                {
+                                  order.tracking_number
+                                }
+                              </div>
                             )}
-                          </p>
-
-                          <p>Order date</p>
+                          </div>
                         </div>
-                      </div>
+                      </td>
 
-                      {/* DELIVERY */}
-
-                      <div className="flex items-center gap-2">
-                        <Truck className="h-4 w-4" />
-
-                        <div>
-                          <p className="font-medium text-foreground">
-                            {order.courier || "—"}
-                          </p>
-
-                          <p>
-                            {order.trackingNumber ||
-                              "No tracking"}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* TOTAL */}
-
-                      <div>
-                        <p className="font-medium text-foreground">
-                          {formatPrice(order.total)}
-                        </p>
-
-                        <p>
-                          Payment:{" "}
-                          {order.paymentStatus}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* RIGHT */}
-
-                  <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-end">
-                    <div className="text-right text-sm">
-                      <p className="text-muted-foreground">
-                        Expected delivery
-                      </p>
-
-                      <p className="font-medium">
+                      <td className="px-5 py-4 text-muted-foreground">
                         {formatDate(
-                          order.expectedDelivery
+                          order.order_date
                         )}
-                      </p>
-                    </div>
+                      </td>
 
-                    <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                      <td className="px-5 py-4 text-right font-medium">
+                        {formatPrice(
+                          Number(
+                            order.total ||
+                              0
+                          )
+                        )}
+                      </td>
+
+                      <td className="px-5 py-4 text-right">
+                        <button
+                          onClick={() =>
+                            router.push(
+                              `/admin/orders/${order.id}`
+                            )
+                          }
+                          className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium hover:bg-muted"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                )
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
+
+      <div className="text-xs text-muted-foreground">
+        Showing{" "}
+        {filteredOrders.length} of{" "}
+        {orders.length} orders
+      </div>
     </div>
   );
 }

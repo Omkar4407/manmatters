@@ -1,308 +1,199 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !serviceRoleKey) {
+  throw new Error("Missing Supabase environment variables");
+}
+
+const supabase = createClient(
+  supabaseUrl,
+  serviceRoleKey
+);
+
+async function verifyAdmin(request: NextRequest) {
+  const authHeader =
+    request.headers.get("authorization");
+
+  if (!authHeader?.startsWith("Bearer ")) {
+    return null;
+  }
+
+  const token = authHeader
+    .replace("Bearer ", "")
+    .trim();
+
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser(token);
+
+  if (error || !user) {
+    return null;
+  }
+
+  const { data: admin, error: adminError } =
+    await supabase
+      .from("admin_profiles")
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
+
+  if (adminError || !admin) {
+    return null;
+  }
+
+  return user;
+}
+
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get("authorization");
+    const admin = await verifyAdmin(request);
 
-    if (!authHeader?.startsWith("Bearer ")) {
+    if (!admin) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "Missing authentication token.",
-        },
-        { status: 401 }
-      );
-    }
-
-    const accessToken = authHeader.substring(7);
-
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const publishableKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    const serviceRoleKey =
-      process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (
-      !supabaseUrl ||
-      !publishableKey ||
-      !serviceRoleKey
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Server configuration is incomplete.",
-        },
-        { status: 500 }
-      );
-    }
-
-    /*
-     * Validate the logged-in user.
-     */
-    const authClient = createClient(
-      supabaseUrl,
-      publishableKey,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false,
-        },
-      }
-    );
-
-    const {
-      data: { user },
-      error: userError,
-    } = await authClient.auth.getUser(accessToken);
-
-    if (userError || !user) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Invalid authentication session.",
-        },
-        { status: 401 }
-      );
-    }
-
-    /*
-     * Server-side admin client.
-     */
-    const adminClient = createClient(
-      supabaseUrl,
-      serviceRoleKey,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false,
-        },
-      }
-    );
-
-    /*
-     * Verify admin role.
-     */
-    const { data: adminProfile, error: adminError } =
-      await adminClient
-        .from("admin_profiles")
-        .select("id, email, role")
-        .eq("id", user.id)
-        .eq("role", "admin")
-        .maybeSingle();
-
-    if (adminError) {
-      console.error("Admin profile query failed:", adminError);
-
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Unable to verify admin privileges.",
-        },
-        { status: 500 }
-      );
-    }
-
-    if (!adminProfile) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Admin access denied.",
-        },
+        { error: "Admin access required" },
         { status: 403 }
       );
     }
 
-    /*
-     * Fetch tickets.
-     */
-    const { data: tickets, error: ticketsError } =
-      await adminClient
-        .from("support_tickets")
-        .select(`
+    const { searchParams } =
+      new URL(request.url);
+
+    const search =
+      searchParams.get("search")?.trim() || "";
+
+    const status =
+      searchParams.get("status")?.trim() || "";
+
+    const priority =
+      searchParams.get("priority")?.trim() || "";
+
+    const type =
+      searchParams.get("type")?.trim() || "";
+
+    let query = supabase
+      .from("support_tickets")
+      .select(`
+        id,
+        ticket_number,
+        customer_id,
+        order_id,
+        product_id,
+        type,
+        priority,
+        status,
+        subject,
+        description,
+        admin_notes,
+        created_at,
+        updated_at,
+        resolved_at,
+        customers (
           id,
-          ticket_number,
-          customer_id,
-          order_id,
-          product_id,
-          type,
-          priority,
-          status,
-          subject,
-          description,
-          admin_notes,
-          created_at,
-          updated_at,
-          resolved_at
-        `)
-        .order("created_at", {
-          ascending: false,
-        });
-
-    if (ticketsError) {
-      console.error(
-        "Support tickets query failed:",
-        ticketsError
-      );
-
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Unable to retrieve support tickets.",
-        },
-        { status: 500 }
-      );
-    }
-
-    if (!tickets || tickets.length === 0) {
-      return NextResponse.json({
-        success: true,
-        tickets: [],
+          name,
+          email,
+          phone
+        ),
+        orders (
+          id,
+          order_number
+        ),
+        products (
+          id,
+          name,
+          image_url
+        )
+      `)
+      .order("created_at", {
+        ascending: false,
       });
+
+    if (status && status !== "ALL") {
+      query = query.eq(
+        "status",
+        status
+      );
     }
-
-    /*
-     * Collect IDs for related records.
-     */
-    const customerIds = [
-      ...new Set(
-        tickets
-          .map((ticket) => ticket.customer_id)
-          .filter(Boolean)
-      ),
-    ];
-
-    const orderIds = [
-      ...new Set(
-        tickets
-          .map((ticket) => ticket.order_id)
-          .filter(Boolean)
-      ),
-    ];
-
-    const productIds = [
-      ...new Set(
-        tickets
-          .map((ticket) => ticket.product_id)
-          .filter(Boolean)
-      ),
-    ];
-
-    /*
-     * Fetch related customers, orders and products.
-     */
-    const [customersResult, ordersResult, productsResult] =
-      await Promise.all([
-        customerIds.length > 0
-          ? adminClient
-              .from("customers")
-              .select("id, name, email, phone")
-              .in("id", customerIds)
-          : Promise.resolve({
-              data: [],
-              error: null,
-            }),
-
-        orderIds.length > 0
-          ? adminClient
-              .from("orders")
-              .select("id, order_number, order_status")
-              .in("id", orderIds)
-          : Promise.resolve({
-              data: [],
-              error: null,
-            }),
-
-        productIds.length > 0
-          ? adminClient
-              .from("products")
-              .select("id, name")
-              .in("id", productIds)
-          : Promise.resolve({
-              data: [],
-              error: null,
-            }),
-      ]);
 
     if (
-      customersResult.error ||
-      ordersResult.error ||
-      productsResult.error
+      priority &&
+      priority !== "ALL"
     ) {
+      query = query.eq(
+        "priority",
+        priority
+      );
+    }
+
+    if (type && type !== "ALL") {
+      query = query.eq(
+        "type",
+        type
+      );
+    }
+
+    const { data: tickets, error } =
+      await query;
+
+    if (error) {
       console.error(
-        "Related ticket data query failed:",
-        {
-          customersError: customersResult.error,
-          ordersError: ordersResult.error,
-          productsError: productsResult.error,
-        }
+        "Admin tickets database error:",
+        error
       );
 
       return NextResponse.json(
-        {
-          success: false,
-          error: "Unable to retrieve related ticket data.",
-        },
+        { error: error.message },
         { status: 500 }
       );
     }
 
-    /*
-     * Create lookup maps.
-     */
-    const customersMap = new Map(
-      (customersResult.data ?? []).map((customer) => [
-        customer.id,
-        customer,
-      ])
-    );
+    const filteredTickets =
+      (tickets ?? []).filter((ticket) => {
+        if (!search) {
+          return true;
+        }
 
-    const ordersMap = new Map(
-      (ordersResult.data ?? []).map((order) => [
-        order.id,
-        order,
-      ])
-    );
+        const customer =
+          Array.isArray(ticket.customers)
+            ? ticket.customers[0]
+            : ticket.customers;
 
-    const productsMap = new Map(
-      (productsResult.data ?? []).map((product) => [
-        product.id,
-        product,
-      ])
-    );
+        const order =
+          Array.isArray(ticket.orders)
+            ? ticket.orders[0]
+            : ticket.orders;
 
-    /*
-     * Combine everything into one response.
-     */
-    const formattedTickets = tickets.map((ticket) => ({
-      id: ticket.id,
-      ticketNumber: ticket.ticket_number,
-      type: ticket.type,
-      priority: ticket.priority,
-      status: ticket.status,
-      subject: ticket.subject,
-      description: ticket.description,
-      adminNotes: ticket.admin_notes,
-      createdAt: ticket.created_at,
-      updatedAt: ticket.updated_at,
-      resolvedAt: ticket.resolved_at,
+        const product =
+          Array.isArray(ticket.products)
+            ? ticket.products[0]
+            : ticket.products;
 
-      customer: ticket.customer_id
-        ? customersMap.get(ticket.customer_id) ?? null
-        : null,
+        const searchText = [
+          ticket.ticket_number,
+          ticket.subject,
+          ticket.description,
+          customer?.name,
+          customer?.email,
+          customer?.phone,
+          order?.order_number,
+          product?.name,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
 
-      order: ticket.order_id
-        ? ordersMap.get(ticket.order_id) ?? null
-        : null,
-
-      product: ticket.product_id
-        ? productsMap.get(ticket.product_id) ?? null
-        : null,
-    }));
+        return searchText.includes(
+          search.toLowerCase()
+        );
+      });
 
     return NextResponse.json({
       success: true,
-      tickets: formattedTickets,
+      tickets: filteredTickets,
+      total: filteredTickets.length,
     });
   } catch (error) {
     console.error(
@@ -312,8 +203,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
-        success: false,
-        error: "Unexpected server error.",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to load tickets",
       },
       { status: 500 }
     );

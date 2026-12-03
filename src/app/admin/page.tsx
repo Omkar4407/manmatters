@@ -1,337 +1,458 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
-  ClipboardList,
-  LogOut,
-  Package,
+  Clock3,
+  ShoppingBag,
+  Ticket,
   Users,
 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { supabase } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
-type AdminStats = {
-  totalCustomers: number;
-  totalOrders: number;
-  totalTickets: number;
-  activeTickets: number;
-  urgentTickets: number;
-  resolvedTickets: number;
+type RecentOrder = {
+  id: string;
+  order_number: string;
+  order_status: string;
+  order_date: string;
+  customers: {
+    name: string;
+  } | null;
 };
 
-export default function AdminPage() {
-  const router = useRouter();
+type RecentTicket = {
+  id: string;
+  ticket_number: string;
+  subject: string;
+  status: string;
+  priority: string;
+  created_at: string;
+  customers: {
+    name: string;
+  } | null;
+};
 
+type DashboardData = {
+  stats: {
+    customers: number;
+    orders: number;
+    tickets: number;
+    activeTickets: number;
+    urgentTickets: number;
+    deliveredOrders: number;
+  };
+  orderStatus: Record<string, number>;
+  recentOrders: RecentOrder[];
+  recentTickets: RecentTicket[];
+};
+
+function label(value: string) {
+  return value
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+  });
+}
+
+function statusClass(status: string) {
+  if (
+    status === "DELIVERED" ||
+    status === "RESOLVED" ||
+    status === "CLOSED"
+  ) {
+    return "bg-green-100 text-green-700";
+  }
+
+  if (
+    status === "CANCELLED" ||
+    status === "DELAYED" ||
+    status === "URGENT"
+  ) {
+    return "bg-red-100 text-red-700";
+  }
+
+  return "bg-blue-100 text-blue-700";
+}
+
+export default function AdminDashboard() {
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [statsLoading, setStatsLoading] = useState(true);
-
-  const [adminEmail, setAdminEmail] = useState("");
-  const [stats, setStats] = useState<AdminStats | null>(null);
-
   const [error, setError] = useState("");
 
   useEffect(() => {
-    async function loadAdminDashboard() {
-      setLoading(true);
-      setError("");
+    async function loadDashboard() {
+      try {
+        const {
+          data: sessionData,
+          error: sessionError,
+        } = await supabase.auth.getSession();
 
-      // Check current authenticated user.
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        if (sessionError) {
+          throw new Error(sessionError.message);
+        }
 
-      if (!user) {
-        router.replace("/admin/login");
-        return;
-      }
+        const token =
+          sessionData.session?.access_token;
 
-      // Verify admin profile.
-      const { data: adminProfile, error: profileError } =
-        await supabase
-          .from("admin_profiles")
-          .select("email, role")
-          .eq("id", user.id)
-          .eq("role", "admin")
-          .maybeSingle();
+        if (!token) {
+          throw new Error(
+            "Admin session expired. Please log in again."
+          );
+        }
 
-      if (profileError || !adminProfile) {
-        await supabase.auth.signOut();
-        router.replace("/admin/login");
-        return;
-      }
-
-      setAdminEmail(adminProfile.email);
-      setLoading(false);
-
-      // Get the current access token.
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        await supabase.auth.signOut();
-        router.replace("/admin/login");
-        return;
-      }
-
-      // Request dashboard statistics.
-      setStatsLoading(true);
-
-      const response = await fetch("/api/admin/stats", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        setError(
-          result.error || "Unable to load dashboard statistics."
+        const response = await fetch(
+          "/api/admin/dashboard",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         );
-        setStatsLoading(false);
-        return;
-      }
 
-      setStats(result.stats);
-      setStatsLoading(false);
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error ||
+              "Failed to load dashboard"
+          );
+        }
+
+        setData(result);
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Failed to load dashboard"
+        );
+      } finally {
+        setLoading(false);
+      }
     }
 
-    loadAdminDashboard();
-  }, [router]);
-
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    router.replace("/admin/login");
-  }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadDashboard();
+  }, []);
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-muted/30 flex items-center justify-center">
-        <p className="text-sm text-muted-foreground">
-          Checking admin access...
-        </p>
-      </main>
+      <div className="p-6 text-sm text-muted-foreground">
+        Loading dashboard...
+      </div>
     );
   }
 
+  if (error || !data) {
+    return (
+      <div className="p-6">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          {error || "Dashboard unavailable"}
+        </div>
+      </div>
+    );
+  }
+
+  const stats = data.stats;
+
   return (
-    <main className="min-h-screen bg-muted/30">
-      {/* Header */}
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <div>
-            <h1 className="text-lg font-semibold">
-              Man Matters Admin
-            </h1>
+    <div className="space-y-6 p-6">
+      <div>
+        <h1 className="text-2xl font-semibold">
+          Dashboard
+        </h1>
 
-            <p className="text-xs text-muted-foreground">
-              Customer Care Dashboard
-            </p>
-          </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Overview of customer care operations.
+        </p>
+      </div>
 
-          <div className="flex items-center gap-4">
-            <span className="hidden text-sm text-muted-foreground sm:block">
-              {adminEmail}
-            </span>
+      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+        <Metric
+          icon={<Users />}
+          label="Customers"
+          value={stats.customers}
+        />
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
+        <Metric
+          icon={<ShoppingBag />}
+          label="Orders"
+          value={stats.orders}
+        />
+
+        <Metric
+          icon={<Ticket />}
+          label="Tickets"
+          value={stats.tickets}
+        />
+
+        <Metric
+          icon={<Clock3 />}
+          label="Active"
+          value={stats.activeTickets}
+        />
+
+        <Metric
+          icon={<AlertTriangle />}
+          label="Urgent"
+          value={stats.urgentTickets}
+        />
+
+        <Metric
+          icon={<CheckCircle2 />}
+          label="Delivered"
+          value={stats.deliveredOrders}
+        />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border bg-card">
+          <div className="flex items-center justify-between border-b p-5">
+            <div>
+              <h2 className="font-semibold">
+                Recent Orders
+              </h2>
+
+              <p className="text-xs text-muted-foreground">
+                Latest customer orders
+              </p>
+            </div>
+
+            <button
+              onClick={() =>
+                (window.location.href =
+                  "/admin/orders")
+              }
+              className="text-xs font-medium hover:underline"
             >
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </Button>
+              View all
+            </button>
           </div>
-        </div>
-      </header>
 
-      {/* Dashboard */}
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold">
-            Dashboard
+          <div className="divide-y">
+            {data.recentOrders.length === 0 ? (
+              <Empty text="No orders found." />
+            ) : (
+              data.recentOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className="flex items-center justify-between gap-4 p-4"
+                >
+                  <div>
+                    <div className="font-medium">
+                      {order.order_number}
+                    </div>
+
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {order.customers?.name ||
+                        "Customer"}{" "}
+                      ·{" "}
+                      {formatDate(
+                        order.order_date
+                      )}
+                    </div>
+                  </div>
+
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${statusClass(
+                      order.order_status
+                    )}`}
+                  >
+                    {label(order.order_status)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-xl border bg-card">
+          <div className="flex items-center justify-between border-b p-5">
+            <div>
+              <h2 className="font-semibold">
+                Recent Tickets
+              </h2>
+
+              <p className="text-xs text-muted-foreground">
+                Latest customer issues
+              </p>
+            </div>
+
+            <button
+              onClick={() =>
+                (window.location.href =
+                  "/admin/tickets")
+              }
+              className="text-xs font-medium hover:underline"
+            >
+              View all
+            </button>
+          </div>
+
+          <div className="divide-y">
+            {data.recentTickets.length === 0 ? (
+              <Empty text="No tickets found." />
+            ) : (
+              data.recentTickets.map(
+                (ticket) => (
+                  <div
+                    key={ticket.id}
+                    className="flex items-center justify-between gap-4 p-4"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium">
+                        {
+                          ticket.ticket_number
+                        }
+                      </div>
+
+                      <div className="mt-1 truncate text-sm">
+                        {ticket.subject}
+                      </div>
+
+                      <div className="mt-1 text-xs text-muted-foreground">
+                        {ticket.customers
+                          ?.name ||
+                          "Customer"}
+                      </div>
+                    </div>
+
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${statusClass(
+                        ticket.status
+                      )}`}
+                    >
+                      {label(
+                        ticket.status
+                      )}
+                    </span>
+                  </div>
+                )
+              )
+            )}
+          </div>
+        </section>
+      </div>
+
+      <section className="rounded-xl border bg-card">
+        <div className="border-b p-5">
+          <h2 className="font-semibold">
+            Order Status
           </h2>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Overview of your customer care operations.
-          </p>
         </div>
 
-        {/* Error */}
-        {error && (
-          <div className="mb-6 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
+        <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
+          {Object.entries(
+            data.orderStatus
+          ).map(([status, count]) => (
+            <div
+              key={status}
+              className="flex items-center justify-between rounded-lg bg-muted/40 p-4"
+            >
+              <span className="text-sm">
+                {label(status)}
+              </span>
 
-        {/* Main Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
-          {/* Customers */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                Customers
-              </CardTitle>
-
-              <Users className="h-5 w-5 text-muted-foreground" />
-            </CardHeader>
-
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {statsLoading ? "..." : stats?.totalCustomers ?? 0}
-              </div>
-
-              <p className="mt-1 text-xs text-muted-foreground">
-                Total registered customers
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Orders */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                Orders
-              </CardTitle>
-
-              <Package className="h-5 w-5 text-muted-foreground" />
-            </CardHeader>
-
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {statsLoading ? "..." : stats?.totalOrders ?? 0}
-              </div>
-
-              <p className="mt-1 text-xs text-muted-foreground">
-                Total orders
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Tickets */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                Support Tickets
-              </CardTitle>
-
-              <ClipboardList className="h-5 w-5 text-muted-foreground" />
-            </CardHeader>
-
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {statsLoading ? "..." : stats?.totalTickets ?? 0}
-              </div>
-
-              <p className="mt-1 text-xs text-muted-foreground">
-                Total support tickets
-              </p>
-            </CardContent>
-          </Card>
+              <span className="font-semibold">
+                {count}
+              </span>
+            </div>
+          ))}
         </div>
+      </section>
 
-        {/* Ticket Status */}
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {/* Active */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                Active Tickets
-              </CardTitle>
+      <div className="grid gap-4 md:grid-cols-3">
+        <QuickAction
+          title="Manage Orders"
+          description="Search and review customer orders."
+          href="/admin/orders"
+        />
 
-              <ClipboardList className="h-5 w-5 text-muted-foreground" />
-            </CardHeader>
+        <QuickAction
+          title="Support Tickets"
+          description="Review and resolve customer issues."
+          href="/admin/tickets"
+        />
 
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {statsLoading ? "..." : stats?.activeTickets ?? 0}
-              </div>
+        <QuickAction
+          title="Analytics"
+          description="View operational performance."
+          href="/admin/analytics"
+        />
+      </div>
+    </div>
+  );
+}
 
-              <p className="mt-1 text-xs text-muted-foreground">
-                Open, under review or in progress
-              </p>
-            </CardContent>
-          </Card>
+function Metric({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: number;
+}) {
+  return (
+    <div className="rounded-xl border bg-card p-5">
+      <div className="mb-3 h-5 w-5 text-muted-foreground">
+        {icon}
+      </div>
 
-          {/* Urgent */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                Urgent Tickets
-              </CardTitle>
-
-              <AlertTriangle className="h-5 w-5 text-muted-foreground" />
-            </CardHeader>
-
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {statsLoading ? "..." : stats?.urgentTickets ?? 0}
-              </div>
-
-              <p className="mt-1 text-xs text-muted-foreground">
-                Active urgent issues requiring attention
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Resolved */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                Resolved
-              </CardTitle>
-
-              <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
-            </CardHeader>
-
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {statsLoading ? "..." : stats?.resolvedTickets ?? 0}
-              </div>
-
-              <p className="mt-1 text-xs text-muted-foreground">
-                Resolved or closed tickets
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Welcome / Next */}
-        <Card className="mt-6">
-  <CardHeader>
-    <CardTitle>Customer Care Overview</CardTitle>
-  </CardHeader>
-
-  <CardContent>
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-muted-foreground">
-        Review customer issues, investigate support requests
-        and manage ticket resolution.
+      <p className="text-xs text-muted-foreground">
+        {label}
       </p>
 
-      <Button
-        onClick={() => router.push("/admin/tickets")}
-      >
-        <ClipboardList className="mr-2 h-4 w-4" />
-        Manage Tickets
-      </Button>
+      <p className="mt-1 text-2xl font-semibold">
+        {value}
+      </p>
     </div>
-  </CardContent>
-</Card>
+  );
+}
+
+function QuickAction({
+  title,
+  description,
+  href,
+}: {
+  title: string;
+  description: string;
+  href: string;
+}) {
+  return (
+    <button
+      onClick={() =>
+        (window.location.href = href)
+      }
+      className="group rounded-xl border bg-card p-5 text-left transition hover:bg-muted/30"
+    >
+      <div className="flex items-center justify-between">
+        <div className="font-medium">
+          {title}
+        </div>
+
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
       </div>
-    </main>
+
+      <p className="mt-2 text-sm text-muted-foreground">
+        {description}
+      </p>
+    </button>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return (
+    <div className="p-5 text-sm text-muted-foreground">
+      {text}
+    </div>
   );
 }

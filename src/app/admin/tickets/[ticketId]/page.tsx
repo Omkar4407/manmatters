@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -113,7 +113,7 @@ function formatDate(dateString: string) {
   }).format(new Date(dateString));
 }
 
-export default function AdminTicketDetailPage() {
+function AdminTicketDetail() {
   const router = useRouter();
   const params = useParams();
 
@@ -903,5 +903,13 @@ export default function AdminTicketDetailPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function AdminTicketDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminTicketDetail />
+    </Suspense>
   );
 }
