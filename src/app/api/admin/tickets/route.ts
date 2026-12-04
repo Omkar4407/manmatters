@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -49,6 +49,7 @@ async function verifyAdmin(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  await connection();
   try {
     const admin = await verifyAdmin(request);
 

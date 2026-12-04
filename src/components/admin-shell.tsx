@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -24,7 +25,7 @@ const nav = [
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
 ];
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+function AdminShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -103,5 +104,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</div>
     </div>
+  );
+}
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      <AdminShellInner>{children}</AdminShellInner>
+    </Suspense>
   );
 }

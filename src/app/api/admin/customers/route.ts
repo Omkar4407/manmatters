@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,6 +14,7 @@ const supabase = createClient(
 );
 
 export async function GET(request: NextRequest) {
+  await connection();
   try {
     const authHeader = request.headers.get("authorization");
 
