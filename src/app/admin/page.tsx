@@ -145,7 +145,7 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="p-6 text-sm text-muted-foreground">
+      <div className="py-16 text-sm text-muted-foreground">
         Loading dashboard...
       </div>
     );
@@ -153,10 +153,8 @@ export default function AdminDashboard() {
 
   if (error || !data) {
     return (
-      <div className="p-6">
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-          {error || "Dashboard unavailable"}
-        </div>
+      <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+        {error || "Dashboard unavailable"}
       </div>
     );
   }
@@ -164,9 +162,9 @@ export default function AdminDashboard() {
   const stats = data.stats;
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
           Dashboard
         </h1>
 

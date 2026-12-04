@@ -61,6 +61,20 @@ function detectSeriousIssue(message: string) {
 }
 
 export async function POST(request: NextRequest) {
+  // This public, non-secret flag controls whether local Ollama chat is available.
+  // Keep it true for local development and false on the hosted Vercel deployment.
+  if (process.env.NEXT_PUBLIC_AI_CHAT_ENABLED !== "true") {
+    return NextResponse.json(
+      {
+        success: false,
+        unavailable: true,
+        error:
+          "AI chat is currently unavailable on the hosted demo. The assistant uses a locally hosted AI model.",
+      },
+      { status: 503 }
+    );
+  }
+
   try {
     const body =
       (await request.json()) as ChatRequest;

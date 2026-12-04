@@ -280,18 +280,18 @@ function AdminTicketDetail() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-muted/30 flex items-center justify-center">
+      <div className="flex items-center justify-center py-20">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="size-4 animate-spin" />
           Loading ticket...
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!ticket) {
     return (
-      <main className="min-h-screen bg-muted/30 flex items-center justify-center px-6">
+      <div className="flex justify-center py-16">
         <Card className="w-full max-w-md">
           <CardContent className="py-10 text-center">
             <h2 className="text-lg font-semibold">
@@ -309,50 +309,22 @@ function AdminTicketDetail() {
                 router.push("/admin/tickets")
               }
             >
-              Back to Tickets
+              Back to tickets
             </Button>
           </CardContent>
         </Card>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-muted/30">
-      {/* Header */}
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <div>
-            <h1 className="text-lg font-semibold">
-              Man Matters Admin
-            </h1>
-
-            <p className="text-xs text-muted-foreground">
-              Customer Care Dashboard
-            </p>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              await supabase.auth.signOut();
-              router.replace("/admin/login");
-            }}
-          >
-            Logout
-          </Button>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        {/* Back */}
+    <div>
         <Link
           href="/admin/tickets"
           className="mb-6 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Tickets
+          <ArrowLeft className="mr-2 size-4" />
+          Back to tickets
         </Link>
 
         {/* Header */}
@@ -901,8 +873,7 @@ function AdminTicketDetail() {
             </Card>
           </div>
         </div>
-      </div>
-    </main>
+    </div>
   );
 }
 

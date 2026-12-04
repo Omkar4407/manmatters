@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ClipboardList,
   Search,
 } from "lucide-react";
@@ -244,58 +242,21 @@ export default function AdminTicketsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-muted/30 flex items-center justify-center">
+      <div className="flex items-center justify-center py-20">
         <p className="text-sm text-muted-foreground">
           Loading support tickets...
         </p>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-muted/30">
-      {/* Header */}
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <div>
-            <h1 className="text-lg font-semibold">
-              Man Matters Admin
-            </h1>
-
-            <p className="text-xs text-muted-foreground">
-              Customer Care Dashboard
-            </p>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={async () => {
-              await supabase.auth.signOut();
-              router.replace("/admin/login");
-            }}
-          >
-            Logout
-          </Button>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        {/* Back */}
-        <Link
-          href="/admin"
-          className="mb-6 inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Dashboard
-        </Link>
-
-        {/* Page Header */}
+    <div>
         <div className="mb-8 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold">
-              Support Tickets
-            </h2>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">
+              Support tickets
+            </h1>
 
             <p className="mt-1 text-sm text-muted-foreground">
               Review and manage customer support requests.
@@ -303,7 +264,7 @@ export default function AdminTicketsPage() {
           </div>
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <ClipboardList className="h-4 w-4" />
+            <ClipboardList className="size-4" />
             {filteredTickets.length} tickets
           </div>
         </div>
@@ -557,7 +518,6 @@ export default function AdminTicketsPage() {
             ))}
           </div>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

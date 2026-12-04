@@ -16,7 +16,10 @@ import {
   FormEvent,
   useState,
 } from "react";
+import Link from "next/link";
 
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -256,97 +259,91 @@ export default function TrackPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-6xl px-4 py-10">
+    <main className="flex min-h-screen flex-col bg-atmosphere">
+      <SiteHeader />
+
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
         {!order ? (
-          <div className="mx-auto max-w-xl">
-            <div className="mb-8 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <Package className="h-7 w-7 text-primary" />
-              </div>
-
-              <h1 className="text-3xl font-bold">
-                Track Your Order
+          <div className="mx-auto max-w-lg animate-fade-up">
+            <div className="mb-8">
+              <p className="text-sm font-medium text-primary">
+                Order tracking
+              </p>
+              <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+                Find your order
               </h1>
-
-              <p className="mt-2 text-muted-foreground">
-                Enter your order number or phone
-                number to view your order.
+              <p className="mt-3 text-muted-foreground leading-7">
+                Enter your order number or the phone number used at checkout.
               </p>
             </div>
 
-            <Card>
-              <CardContent className="p-6">
-                <form
-                  onSubmit={handleLookup}
-                  className="space-y-5"
+            <form
+              onSubmit={handleLookup}
+              className="flex flex-col gap-5 rounded-2xl border border-border/70 bg-card p-6 shadow-[0_20px_50px_-40px_oklch(0.35_0.05_220_/_0.4)]"
+            >
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="lookup"
+                  className="text-sm font-medium"
                 >
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="lookup"
-                      className="text-sm font-medium"
-                    >
-                      Order number or phone number
-                    </label>
+                  Order number or phone number
+                </label>
 
-                    <Input
-                      id="lookup"
-                      value={lookupValue}
-                      onChange={(event) =>
-                        setLookupValue(
-                          event.target.value
-                        )
-                      }
-                      placeholder="MM000005 or 9876500004"
-                      autoComplete="off"
-                    />
+                <Input
+                  id="lookup"
+                  value={lookupValue}
+                  onChange={(event) =>
+                    setLookupValue(event.target.value)
+                  }
+                  placeholder="MM000005 or 9876500004"
+                  autoComplete="off"
+                  className="h-12"
+                />
 
-                    <p className="text-xs text-muted-foreground">
-                      You can use either your order
-                      number or the phone number
-                      associated with your order.
-                    </p>
-                  </div>
+                <p className="text-xs text-muted-foreground">
+                  Use either your order number or the registered phone number.
+                </p>
+              </div>
 
-                  {error && (
-                    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-                      {error}
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      "Searching..."
-                    ) : (
-                      <>
-                        <Search className="mr-2 h-4 w-4" />
-                        Find My Order
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-
-            <div className="mt-6 text-center text-sm text-muted-foreground">
-              <p>
-                Looking for an existing support ticket?
-              </p>
+              {error && (
+                <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
 
               <Button
-                variant="link"
-                asChild
-                className="px-0"
+                type="submit"
+                className="h-12 w-full"
+                disabled={loading}
               >
-                <a href="/support/ticket">
-                  Track Support Ticket
-                  <ArrowRight className="ml-1 h-4 w-4" />
-                </a>
+                {loading ? (
+                  "Searching..."
+                ) : (
+                  <>
+                    <Search className="size-4" />
+                    Find my order
+                  </>
+                )}
               </Button>
+            </form>
+
+            <div className="mt-8 flex flex-col gap-2 text-sm text-muted-foreground">
+              <p>Need something else?</p>
+              <div className="flex flex-wrap gap-4">
+                <Link
+                  href="/support"
+                  className="font-medium text-primary hover:underline"
+                >
+                  AI support
+                </Link>
+                <Link
+                  href="/support/ticket"
+                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                >
+                  Track support ticket
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
             </div>
           </div>
         ) : (
@@ -356,6 +353,8 @@ export default function TrackPage() {
           />
         )}
       </div>
+
+      <SiteFooter />
     </main>
   );
 }
@@ -606,26 +605,17 @@ function OrderDetails({
   return (
     <>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Button
-          variant="ghost"
-          onClick={onReset}
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Search Another Order
+        <Button variant="ghost" onClick={onReset}>
+          <ArrowLeft className="size-4" />
+          Search another order
         </Button>
 
-        <Button
-          variant="outline"
-          asChild
-        >
-          <a href="/support/ticket">
-            Track Support Ticket
-          </a>
+        <Button variant="outline" asChild>
+          <Link href="/support/ticket">Track support ticket</Link>
         </Button>
       </div>
 
-      {/* Header */}
-      <div className="mb-8">
+      <div className="mb-8 animate-fade-up">
         <p className="text-sm text-muted-foreground">
           Welcome back,{" "}
           <span className="font-medium text-foreground">
@@ -635,20 +625,17 @@ function OrderDetails({
 
         <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold">
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">
               Order {order.orderNumber}
             </h1>
 
             <p className="mt-1 text-sm text-muted-foreground">
-              Placed on{" "}
-              {formatDate(order.orderDate)}
+              Placed on {formatDate(order.orderDate)}
             </p>
           </div>
 
-          <Badge>
-            {statusLabels[
-              order.orderStatus
-            ] || order.orderStatus}
+          <Badge className="w-fit">
+            {statusLabels[order.orderStatus] || order.orderStatus}
           </Badge>
         </div>
       </div>
@@ -1156,7 +1143,7 @@ function OrderDetails({
 
               {/* Error */}
               {ticketError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+                <div className="rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
                   {ticketError}
                 </div>
               )}
@@ -1205,8 +1192,8 @@ function OrderDetails({
           {supportStep ===
             "success" && (
             <div className="space-y-5 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100">
-                <Check className="h-7 w-7 text-green-600" />
+              <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/10">
+                <Check className="size-7 text-emerald-600" />
               </div>
 
               <div>

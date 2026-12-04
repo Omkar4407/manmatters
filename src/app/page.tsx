@@ -1,230 +1,190 @@
-import {
-  ArrowRight,
-  Bot,
-  Headphones,
-  PackageSearch,
-  ShieldCheck,
-  Truck,
-} from "lucide-react";
+import { ArrowRight, Headphones, PackageSearch, Sparkles } from "lucide-react";
 import Link from "next/link";
+
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
-      {/* Header */}
-      <header className="border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <Link
-            href="/"
-            className="text-xl font-bold tracking-tight"
-          >
-            Man Matters
-          </Link>
+    <main className="flex min-h-screen flex-col bg-atmosphere">
+      <SiteHeader />
 
-          <Link
-            href="/track"
-            className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-slate-200"
-          >
-            Track Order
-          </Link>
-        </div>
-      </header>
-
-      {/* Hero */}
+      {/* Hero — brand first, one job */}
       <section className="relative overflow-hidden">
-        <div className="mx-auto max-w-7xl px-6 py-24 lg:py-32">
-          <div className="max-w-3xl">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300">
-              <ShieldCheck className="h-4 w-4" />
-              Post-purchase support
-            </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+        >
+          <div className="animate-soft-pulse absolute -left-24 top-10 size-[28rem] rounded-full bg-primary/15 blur-3xl" />
+          <div className="absolute right-[-10%] top-0 h-full w-[55%] bg-[radial-gradient(ellipse_at_center,oklch(0.75_0.08_195_/_0.22),transparent_70%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+        </div>
 
-            <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-              Your order.
-              <br />
-              Your support.
-              <br />
-              <span className="text-slate-400">
-                All in one place.
-              </span>
-            </h1>
-
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-400">
-              Track your Man Matters order, get answers about your
-              products, and raise a support request whenever you need
-              help.
+        <div className="relative mx-auto grid min-h-[calc(100svh-4.5rem)] max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:py-16">
+          <div className="max-w-xl">
+            <p className="animate-fade-up font-heading text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+              Man Matters
             </p>
 
-            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/track"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 font-semibold text-slate-950 transition hover:bg-slate-200"
-              >
-                Track Your Order
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <h1 className="animate-fade-up-delay-1 mt-4 font-heading text-xl font-medium tracking-tight text-foreground/90 sm:text-2xl lg:text-[1.75rem]">
+              Post-purchase care, without the runaround.
+            </h1>
 
-              <Link
-                href="/support/ticket"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-6 py-3 font-semibold text-white transition hover:bg-white/5"
-              >
-                Track Support Ticket
-              </Link>
+            <p className="animate-fade-up-delay-2 mt-3 max-w-md text-base leading-7 text-muted-foreground">
+              Track deliveries, get product answers, and raise a ticket when
+              something needs a human.
+            </p>
+
+            <div className="animate-fade-up-delay-3 mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button asChild size="lg" className="h-11 px-5">
+                <Link href="/track">
+                  Track your order
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+
+              <Button asChild variant="outline" size="lg" className="h-11 px-5">
+                <Link href="/support">Talk to support</Link>
+              </Button>
+            </div>
+          </div>
+
+          <div
+            aria-hidden
+            className="relative mx-auto hidden aspect-[4/5] w-full max-w-md sm:block lg:max-w-none"
+          >
+            <div className="absolute inset-0 rounded-[2rem] bg-atmosphere-deep shadow-[0_40px_80px_-40px_oklch(0.35_0.06_220_/_0.55)]" />
+            <div className="absolute inset-6 overflow-hidden rounded-[1.5rem] border border-white/10">
+              <div className="absolute inset-0 bg-[linear-gradient(160deg,oklch(0.55_0.1_190_/_0.35),transparent_45%),radial-gradient(circle_at_70%_80%,oklch(0.7_0.08_175_/_0.35),transparent_40%)]" />
+              <div className="absolute inset-x-8 bottom-8 top-1/3 rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
+                <p className="font-heading text-sm font-medium tracking-wide text-white/50">
+                  Order status
+                </p>
+                <p className="mt-3 font-heading text-3xl font-semibold text-white">
+                  Out for delivery
+                </p>
+                <p className="mt-2 text-sm text-white/60">
+                  Expected today · Courier on the way
+                </p>
+                <div className="mt-8 flex gap-2">
+                  <span className="h-1.5 flex-1 rounded-full bg-primary" />
+                  <span className="h-1.5 flex-1 rounded-full bg-primary" />
+                  <span className="h-1.5 flex-1 rounded-full bg-primary" />
+                  <span className="h-1.5 flex-1 rounded-full bg-white/20" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="border-t border-white/10 bg-slate-900/50">
-        <div className="mx-auto max-w-7xl px-6 py-20">
-          <div className="mb-12">
-            <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-              Customer care
-            </p>
-
-            <h2 className="mt-3 text-3xl font-bold">
-              Everything you need after your purchase
+      {/* Care paths */}
+      <section className="border-t border-border/60 bg-background/80">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+          <div className="max-w-2xl">
+            <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+              Everything after checkout
             </h2>
-
-            <p className="mt-3 max-w-2xl text-slate-400">
-              From delivery updates to product questions and serious
-              issues, get the help you need without the hassle.
+            <p className="mt-3 text-muted-foreground leading-7">
+              Three clear paths — pick the one that matches what you need right
+              now.
             </p>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            <FeatureCard
-              icon={<PackageSearch className="h-5 w-5" />}
-              title="Track Orders"
-              description="Check your order status, delivery timeline, courier and tracking details."
+          <div className="mt-12 grid gap-8 md:grid-cols-3">
+            <CarePath
+              href="/track"
+              icon={<PackageSearch className="size-5" />}
+              title="Track order"
+              description="Status, courier, tracking number, and delivery timeline for your purchase."
             />
-
-<Link href="/support">
-  <FeatureCard
-    icon={<Bot className="h-5 w-5" />}
-    title="AI Support"
-    description="Get quick answers about products, usage, ingredients and common questions."
-  />
-</Link>
-
-            <FeatureCard
-              icon={<Headphones className="h-5 w-5" />}
-              title="Raise a Ticket"
-              description="Report damaged, missing, incorrect or delayed orders directly to support."
+            <CarePath
+              href="/support"
+              icon={<Sparkles className="size-5" />}
+              title="Ask AI support"
+              description="Quick answers on usage, ingredients, products, and common questions."
             />
-
-            <FeatureCard
-              icon={<Truck className="h-5 w-5" />}
-              title="Delivery Updates"
-              description="Follow your order from processing all the way to delivery."
+            <CarePath
+              href="/support/ticket/new"
+              icon={<Headphones className="size-5" />}
+              title="Raise a ticket"
+              description="Damaged, missing, delayed, or wrong items — escalate to a human."
             />
           </div>
         </div>
       </section>
 
       {/* How it works */}
-      <section className="border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-6 py-20">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
+      <section className="border-t border-border/60">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+          <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
-                Simple process
-              </p>
-
-              <h2 className="mt-3 text-3xl font-bold">
-                Need help? Start here.
+              <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+                Three steps to clarity
               </h2>
-
-              <p className="mt-4 leading-7 text-slate-400">
-                Enter your order details to securely access your
-                post-purchase information. From there, you can track
-                your order, understand your products, or contact
-                support.
+              <p className="mt-3 max-w-md leading-7 text-muted-foreground">
+                Start with your order details. From there you can follow the
+                shipment or get help.
               </p>
-
-              <Link
-                href="/track"
-                className="mt-8 inline-flex items-center gap-2 font-semibold text-white hover:text-slate-300"
-              >
-                Get started
-                <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
 
-            <div className="grid gap-4">
+            <ol className="grid gap-6 sm:grid-cols-3">
               <Step
                 number="01"
                 title="Find your order"
-                description="Enter your order number and registered phone number."
+                description="Enter order number or registered phone."
               />
-
               <Step
                 number="02"
-                title="Check your details"
-                description="View your order, products, payment and delivery information."
+                title="See the details"
+                description="Products, payment, and delivery progress."
               />
-
               <Step
                 number="03"
                 title="Get support"
-                description="Ask a question or raise a support ticket if something went wrong."
+                description="Ask AI or raise a ticket if needed."
               />
-            </div>
+            </ol>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {new Date().getFullYear()} Man Matters Support
-          </p>
-
-          <div className="flex gap-5">
-            <Link
-              href="/track"
-              className="transition hover:text-white"
-            >
-              Track Order
-            </Link>
-
-            <Link
-              href="/support/ticket"
-              className="transition hover:text-white"
-            >
-              Track Ticket
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
 
-function FeatureCard({
+function CarePath({
+  href,
   icon,
   title,
   description,
 }: {
+  href: string;
   icon: React.ReactNode;
   title: string;
   description: string;
 }) {
   return (
-<div className="h-full rounded-xl border border-white/10 bg-slate-950 p-6 transition hover:-translate-y-1 hover:border-white/20 hover:bg-slate-900">      <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
+    <Link
+      href={href}
+      className="group block border-t border-border pt-6 transition-colors hover:border-primary"
+    >
+      <div className="mb-5 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:-translate-y-0.5">
         {icon}
       </div>
-
-      <h3 className="font-semibold">
+      <h3 className="font-heading text-xl font-semibold tracking-tight">
         {title}
       </h3>
-
-      <p className="mt-2 text-sm leading-6 text-slate-400">
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
         {description}
       </p>
-    </div>
+      <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+        Continue
+        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
+      </span>
+    </Link>
   );
 }
 
@@ -238,20 +198,16 @@ function Step({
   description: string;
 }) {
   return (
-    <div className="flex gap-5 rounded-xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-950">
+    <li className="relative">
+      <p className="font-heading text-4xl font-semibold text-primary/25">
         {number}
-      </div>
-
-      <div>
-        <h3 className="font-semibold">
-          {title}
-        </h3>
-
-        <p className="mt-1 text-sm leading-6 text-slate-400">
-          {description}
-        </p>
-      </div>
-    </div>
+      </p>
+      <h3 className="mt-2 font-heading text-lg font-semibold tracking-tight">
+        {title}
+      </h3>
+      <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+        {description}
+      </p>
+    </li>
   );
 }

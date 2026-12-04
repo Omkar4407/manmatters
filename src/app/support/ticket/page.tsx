@@ -12,6 +12,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
 type Ticket = {
   id: string;
   ticketNumber: string;
@@ -105,45 +111,36 @@ function formatDate(date: string | null) {
 function getStatusClass(status: string) {
   switch (status) {
     case "OPEN":
-      return "bg-blue-50 text-blue-700 border-blue-200";
-
+      return "bg-sky-50 text-sky-800 border-sky-200";
     case "UNDER_REVIEW":
-      return "bg-amber-50 text-amber-700 border-amber-200";
-
+      return "bg-amber-50 text-amber-800 border-amber-200";
     case "IN_PROGRESS":
-      return "bg-purple-50 text-purple-700 border-purple-200";
-
+      return "bg-primary/10 text-primary border-primary/20";
     case "RESOLVED":
-      return "bg-green-50 text-green-700 border-green-200";
-
+      return "bg-emerald-50 text-emerald-800 border-emerald-200";
     case "CLOSED":
-      return "bg-gray-100 text-gray-700 border-gray-200";
-
+      return "bg-muted text-muted-foreground border-border";
     default:
-      return "bg-gray-100 text-gray-700 border-gray-200";
+      return "bg-muted text-muted-foreground border-border";
   }
 }
 
 function getPriorityClass(priority: string) {
   switch (priority) {
     case "URGENT":
-      return "bg-red-50 text-red-700 border-red-200";
-
+      return "bg-red-50 text-red-800 border-red-200";
     case "HIGH":
-      return "bg-orange-50 text-orange-700 border-orange-200";
-
+      return "bg-orange-50 text-orange-800 border-orange-200";
     case "MEDIUM":
-      return "bg-yellow-50 text-yellow-700 border-yellow-200";
-
+      return "bg-amber-50 text-amber-800 border-amber-200";
     default:
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "bg-sky-50 text-sky-800 border-sky-200";
   }
 }
 
 export default function SupportTicketPage() {
   const [ticketNumber, setTicketNumber] = useState("");
   const [phone, setPhone] = useState("");
-
   const [ticketData, setTicketData] = useState<TicketResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -164,9 +161,7 @@ export default function SupportTicketPage() {
     try {
       const response = await fetch("/api/support/tickets/lookup", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ticketNumber: ticketNumber.trim(),
           phone: phone.trim(),
@@ -199,140 +194,122 @@ export default function SupportTicketPage() {
     const ticket = ticketData.ticket;
 
     return (
-      <main className="min-h-screen bg-gray-50">
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="flex min-h-screen flex-col bg-atmosphere">
+        <SiteHeader />
+
+        <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
           <Link
             href="/track"
-            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900"
+            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Order Tracking
+            <ArrowLeft className="size-4" />
+            Back to order tracking
           </Link>
 
-          <div className="mb-8">
-            <p className="text-sm font-medium text-gray-500">
-              Support Ticket
-            </p>
+          <div className="mb-8 animate-fade-up">
+            <p className="text-sm font-medium text-primary">Support ticket</p>
 
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+                <h1 className="font-heading text-3xl font-semibold tracking-tight">
                   {ticket.ticketNumber}
                 </h1>
-
-                <p className="mt-1 text-gray-600">
-                  {ticket.subject}
-                </p>
+                <p className="mt-1 text-muted-foreground">{ticket.subject}</p>
               </div>
 
-              <button
-                onClick={resetSearch}
-                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-              >
+              <Button variant="outline" onClick={resetSearch}>
                 Track another ticket
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="space-y-6 lg:col-span-2">
-              {/* Status */}
-              <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="flex flex-col gap-6 lg:col-span-2">
+              <section className="rounded-2xl border border-border/70 bg-card p-6">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                     {ticket.status === "RESOLVED" ||
                     ticket.status === "CLOSED" ? (
-                      <CheckCircle2 className="h-5 w-5 text-green-600" />
+                      <CheckCircle2 className="size-5 text-emerald-600" />
                     ) : (
-                      <Clock3 className="h-5 w-5 text-blue-600" />
+                      <Clock3 className="size-5" />
                     )}
                   </div>
 
                   <div className="flex-1">
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground">
                       Current status
                     </p>
 
                     <div className="mt-2 flex flex-wrap items-center gap-3">
                       <span
-                        className={`rounded-full border px-3 py-1 text-sm font-semibold ${getStatusClass(
-                          ticket.status
-                        )}`}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-sm font-semibold",
+                          getStatusClass(ticket.status)
+                        )}
                       >
                         {statusLabels[ticket.status] || ticket.status}
                       </span>
 
                       <span
-                        className={`rounded-full border px-3 py-1 text-sm font-semibold ${getPriorityClass(
-                          ticket.priority
-                        )}`}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-sm font-semibold",
+                          getPriorityClass(ticket.priority)
+                        )}
                       >
-                        {priorityLabels[ticket.priority] ||
-                          ticket.priority}{" "}
+                        {priorityLabels[ticket.priority] || ticket.priority}{" "}
                         priority
                       </span>
                     </div>
 
-                    <p className="mt-3 text-sm text-gray-600">
+                    <p className="mt-3 text-sm text-muted-foreground">
                       Last updated {formatDate(ticket.updatedAt)}
                     </p>
                   </div>
                 </div>
               </section>
 
-              {/* Issue */}
-              <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                <div className="mb-5">
-                  <p className="text-sm font-medium text-gray-500">
-                    Reported issue
-                  </p>
+              <section className="rounded-2xl border border-border/70 bg-card p-6">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Reported issue
+                </p>
+                <h2 className="mt-1 font-heading text-xl font-semibold tracking-tight">
+                  {typeLabels[ticket.type] || ticket.type}
+                </h2>
 
-                  <h2 className="mt-1 text-xl font-semibold text-gray-900">
-                    {typeLabels[ticket.type] || ticket.type}
-                  </h2>
-                </div>
-
-                <div className="rounded-xl bg-gray-50 p-4">
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-gray-700">
+                <div className="mt-5 rounded-xl bg-muted/50 p-4">
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-foreground/90">
                     {ticket.description}
                   </p>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Submitted
                     </p>
-
-                    <p className="mt-1 text-sm text-gray-700">
-                      {formatDate(ticket.createdAt)}
-                    </p>
+                    <p className="mt-1 text-sm">{formatDate(ticket.createdAt)}</p>
                   </div>
-
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Ticket number
                     </p>
-
-                    <p className="mt-1 text-sm font-semibold text-gray-900">
+                    <p className="mt-1 text-sm font-semibold">
                       {ticket.ticketNumber}
                     </p>
                   </div>
                 </div>
               </section>
 
-              {/* Admin response */}
               {ticket.adminNotes && (
-                <section className="rounded-2xl border border-blue-200 bg-blue-50 p-6">
+                <section className="rounded-2xl border border-primary/20 bg-primary/5 p-6">
                   <div className="flex gap-3">
-                    <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
-
+                    <ShieldAlert className="mt-0.5 size-5 shrink-0 text-primary" />
                     <div>
-                      <h2 className="font-semibold text-blue-900">
+                      <h2 className="font-semibold text-foreground">
                         Support team update
                       </h2>
-
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-blue-800">
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground/80">
                         {ticket.adminNotes}
                       </p>
                     </div>
@@ -340,36 +317,30 @@ export default function SupportTicketPage() {
                 </section>
               )}
 
-              {/* Attachments */}
               {ticketData.attachments &&
                 ticketData.attachments.length > 0 && (
-                  <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <div className="mb-4">
-                      <p className="text-sm font-medium text-gray-500">
-                        Evidence submitted
-                      </p>
+                  <section className="rounded-2xl border border-border/70 bg-card p-6">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Evidence submitted
+                    </p>
+                    <h2 className="mt-1 font-heading text-xl font-semibold tracking-tight">
+                      Uploaded files
+                    </h2>
 
-                      <h2 className="mt-1 text-xl font-semibold text-gray-900">
-                        Uploaded files
-                      </h2>
-                    </div>
-
-                    <div className="space-y-3">
+                    <div className="mt-4 flex flex-col gap-3">
                       {ticketData.attachments.map((attachment) => (
                         <div
                           key={attachment.id}
-                          className="flex items-center gap-3 rounded-xl border border-gray-200 p-4"
+                          className="flex items-center gap-3 rounded-xl border border-border/70 p-4"
                         >
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100">
-                            <FileImage className="h-5 w-5 text-gray-600" />
+                          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+                            <FileImage className="size-5 text-muted-foreground" />
                           </div>
-
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-gray-900">
+                            <p className="truncate text-sm font-medium">
                               {attachment.file_name}
                             </p>
-
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-muted-foreground">
                               Uploaded {formatDate(attachment.created_at)}
                             </p>
                           </div>
@@ -380,37 +351,30 @@ export default function SupportTicketPage() {
                 )}
             </div>
 
-            {/* Sidebar */}
-            <div className="space-y-6">
-              {/* Customer */}
-              <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                <p className="text-sm font-medium text-gray-500">
+            <div className="flex flex-col gap-6">
+              <section className="rounded-2xl border border-border/70 bg-card p-6">
+                <p className="text-sm font-medium text-muted-foreground">
                   Customer
                 </p>
-
-                <h2 className="mt-1 text-lg font-semibold text-gray-900">
+                <h2 className="mt-1 font-heading text-lg font-semibold">
                   {ticketData.customer?.name}
                 </h2>
-
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {ticketData.customer?.email}
                 </p>
               </section>
 
-              {/* Product */}
               {ticketData.product && (
-                <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-border/70 bg-card p-6">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100">
-                      <Package className="h-5 w-5 text-gray-600" />
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                      <Package className="size-5 text-muted-foreground" />
                     </div>
-
                     <div>
-                      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Product
                       </p>
-
-                      <p className="mt-1 font-semibold text-gray-900">
+                      <p className="mt-1 font-semibold">
                         {ticketData.product.name}
                       </p>
                     </div>
@@ -418,29 +382,27 @@ export default function SupportTicketPage() {
                 </section>
               )}
 
-              {/* Order */}
               {ticketData.order && (
-                <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                  <p className="text-sm font-medium text-gray-500">
+                <section className="rounded-2xl border border-border/70 bg-card p-6">
+                  <p className="text-sm font-medium text-muted-foreground">
                     Related order
                   </p>
-
-                  <h2 className="mt-1 text-lg font-semibold text-gray-900">
+                  <h2 className="mt-1 font-heading text-lg font-semibold">
                     {ticketData.order.order_number}
                   </h2>
 
-                  <div className="mt-4 space-y-3 text-sm">
+                  <div className="mt-4 flex flex-col gap-3 text-sm">
                     <div className="flex justify-between gap-4">
-                      <span className="text-gray-500">Status</span>
-                      <span className="font-medium text-gray-900">
+                      <span className="text-muted-foreground">Status</span>
+                      <span className="font-medium">
                         {ticketData.order.order_status}
                       </span>
                     </div>
 
                     {ticketData.order.courier && (
                       <div className="flex justify-between gap-4">
-                        <span className="text-gray-500">Courier</span>
-                        <span className="font-medium text-gray-900">
+                        <span className="text-muted-foreground">Courier</span>
+                        <span className="font-medium">
                           {ticketData.order.courier}
                         </span>
                       </div>
@@ -448,8 +410,8 @@ export default function SupportTicketPage() {
 
                     {ticketData.order.tracking_number && (
                       <div className="flex justify-between gap-4">
-                        <span className="text-gray-500">Tracking</span>
-                        <span className="font-medium text-gray-900">
+                        <span className="text-muted-foreground">Tracking</span>
+                        <span className="font-medium">
                           {ticketData.order.tracking_number}
                         </span>
                       </div>
@@ -457,13 +419,11 @@ export default function SupportTicketPage() {
 
                     {ticketData.order.expected_delivery && (
                       <div className="flex justify-between gap-4">
-                        <span className="text-gray-500">
+                        <span className="text-muted-foreground">
                           Expected delivery
                         </span>
-                        <span className="font-medium text-gray-900">
-                          {formatDate(
-                            ticketData.order.expected_delivery
-                          )}
+                        <span className="font-medium">
+                          {formatDate(ticketData.order.expected_delivery)}
                         </span>
                       </div>
                     )}
@@ -471,125 +431,109 @@ export default function SupportTicketPage() {
                 </section>
               )}
 
-              {/* Help */}
-              <section className="rounded-2xl bg-gray-900 p-6 text-white">
-                <h2 className="font-semibold">
-                  Need more help?
-                </h2>
-
-                <p className="mt-2 text-sm leading-6 text-gray-300">
-                  Keep your ticket number handy when contacting
-                  customer support.
+              <section className="rounded-2xl bg-atmosphere-deep p-6 text-white">
+                <h2 className="font-heading font-semibold">Need more help?</h2>
+                <p className="mt-2 text-sm leading-6 text-white/70">
+                  Keep your ticket number handy when contacting customer
+                  support.
                 </p>
+                <Button
+                  asChild
+                  className="mt-4 bg-white text-[oklch(0.22_0.03_230)] hover:bg-white/90"
+                >
+                  <Link href="/support">Ask AI support</Link>
+                </Button>
               </section>
             </div>
           </div>
         </div>
+
+        <SiteFooter />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="mx-auto flex min-h-screen max-w-3xl items-center px-4 py-12 sm:px-6">
-        <div className="w-full">
+    <main className="flex min-h-screen flex-col bg-atmosphere">
+      <SiteHeader />
+
+      <div className="mx-auto flex w-full max-w-lg flex-1 items-center px-4 py-12 sm:px-6">
+        <div className="w-full animate-fade-up">
           <Link
             href="/track"
-            className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900"
+            className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Order Tracking
+            <ArrowLeft className="size-4" />
+            Back to order tracking
           </Link>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="mb-8">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-900">
-                <Search className="h-6 w-6 text-white" />
-              </div>
+          <div className="rounded-2xl border border-border/70 bg-card p-6 shadow-[0_20px_50px_-40px_oklch(0.35_0.05_220_/_0.4)] sm:p-8">
+            <p className="text-sm font-medium text-primary">Support</p>
+            <h1 className="mt-2 font-heading text-3xl font-semibold tracking-tight">
+              Track your ticket
+            </h1>
+            <p className="mt-2 text-muted-foreground leading-7">
+              Enter your ticket number and phone number to view the latest
+              update.
+            </p>
 
-              <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-                Track your support ticket
-              </h1>
-
-              <p className="mt-2 text-gray-600">
-                Enter your ticket number and phone number to view
-                the latest support update.
-              </p>
-            </div>
-
-            <form onSubmit={handleLookup} className="space-y-5">
-              <div>
+            <form onSubmit={handleLookup} className="mt-8 flex flex-col gap-5">
+              <div className="flex flex-col gap-2">
                 <label
                   htmlFor="ticketNumber"
-                  className="mb-2 block text-sm font-medium text-gray-700"
+                  className="text-sm font-medium"
                 >
                   Ticket number
                 </label>
-
-                <input
+                <Input
                   id="ticketNumber"
                   value={ticketNumber}
-                  onChange={(event) =>
-                    setTicketNumber(event.target.value)
-                  }
+                  onChange={(event) => setTicketNumber(event.target.value)}
                   placeholder="MM-TKT-0002"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10"
+                  className="h-12"
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="phone"
-                  className="mb-2 block text-sm font-medium text-gray-700"
-                >
+              <div className="flex flex-col gap-2">
+                <label htmlFor="phone" className="text-sm font-medium">
                   Phone number
                 </label>
-
-                <input
+                <Input
                   id="phone"
                   value={phone}
-                  onChange={(event) =>
-                    setPhone(event.target.value)
-                  }
+                  onChange={(event) => setPhone(event.target.value)}
                   placeholder="9876500000"
                   inputMode="numeric"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10"
+                  className="h-12"
                 />
               </div>
 
               {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div className="rounded-lg border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">
                   {error}
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-12 w-full"
               >
-                <Search className="h-4 w-4" />
-
+                <Search className="size-4" />
                 {loading ? "Finding ticket..." : "Track ticket"}
-              </button>
+              </Button>
             </form>
 
-            <div className="mt-6 rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
-              <p className="font-medium text-gray-900">
-                Example
-              </p>
-
-              <p className="mt-1">
-                Ticket: MM-TKT-0002
-              </p>
-
-              <p>
-                Use the phone number associated with the ticket.
-              </p>
+            <div className="mt-6 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">Example</p>
+              <p className="mt-1">Ticket: MM-TKT-0002</p>
+              <p>Use the phone number associated with the ticket.</p>
             </div>
           </div>
         </div>
       </div>
+
+      <SiteFooter />
     </main>
   );
 }
