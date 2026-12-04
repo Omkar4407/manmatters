@@ -191,10 +191,41 @@ export async function GET(request: NextRequest) {
         );
       });
 
+    const normalizedTickets = filteredTickets.map((ticket) => {
+      const customer = Array.isArray(ticket.customers)
+        ? ticket.customers[0]
+        : ticket.customers;
+
+      const order = Array.isArray(ticket.orders)
+        ? ticket.orders[0]
+        : ticket.orders;
+
+      const product = Array.isArray(ticket.products)
+        ? ticket.products[0]
+        : ticket.products;
+
+      return {
+        id: ticket.id,
+        ticketNumber: ticket.ticket_number,
+        type: ticket.type,
+        priority: ticket.priority,
+        status: ticket.status,
+        subject: ticket.subject,
+        description: ticket.description,
+        adminNotes: ticket.admin_notes,
+        createdAt: ticket.created_at,
+        updatedAt: ticket.updated_at,
+        resolvedAt: ticket.resolved_at,
+        customer: customer ?? null,
+        order: order ?? null,
+        product: product ?? null,
+      };
+    });
+
     return NextResponse.json({
       success: true,
-      tickets: filteredTickets,
-      total: filteredTickets.length,
+      tickets: normalizedTickets,
+      total: normalizedTickets.length,
     });
   } catch (error) {
     console.error(

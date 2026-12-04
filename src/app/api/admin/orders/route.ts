@@ -143,10 +143,47 @@ export async function GET(request: NextRequest) {
         );
       });
 
+    const orderIds = filteredOrders.map((order) => order.id);
+
+    const totals = new Map<string, number>();
+
+    if (orderIds.length > 0) {
+      const { data: items, error: itemsError } = await supabase
+        .from("order_items")
+        .select("order_id, quantity, price")
+        .in("order_id", orderIds);
+
+      if (itemsError) {
+        console.error(
+          "Admin order items database error:",
+          itemsError
+        );
+
+        return NextResponse.json(
+          { error: itemsError.message },
+          { status: 500 }
+        );
+      }
+
+      for (const item of items ?? []) {
+        totals.set(
+          item.order_id,
+          (totals.get(item.order_id) ?? 0) +
+            Number(item.price || 0) *
+              Number(item.quantity || 0)
+        );
+      }
+    }
+
+    const ordersWithTotals = filteredOrders.map((order) => ({
+      ...order,
+      total: totals.get(order.id) ?? 0,
+    }));
+
     return NextResponse.json({
       success: true,
-      orders: filteredOrders,
-      total: filteredOrders.length,
+      orders: ordersWithTotals,
+      total: ordersWithTotals.length,
     });
   } catch (error) {
     console.error(
